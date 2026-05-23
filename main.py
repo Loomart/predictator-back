@@ -81,11 +81,12 @@ def _build_scanner_threshold_overrides(
     return {key: float(value) for key, value in pairs.items() if value is not None}
 
 
-def _admin_auth_config() -> tuple[str | None, str, bool]:
+def _admin_auth_config() -> tuple[str | None, str, bool, bool]:
     api_key = os.getenv("ADMIN_API_KEY")
     header = os.getenv("ADMIN_API_KEY_HEADER", "X-Admin-API-Key")
     allow_unauth = os.getenv("ADMIN_API_KEY_ALLOW_UNAUTH", "false").strip().lower() in {"1", "true", "yes", "on"}
-    return api_key, header, allow_unauth
+    require_key = os.getenv("ADMIN_API_KEY_REQUIRED", "true").strip().lower() in {"1", "true", "yes", "on"}
+    return api_key, header, allow_unauth, require_key
 
 
 def _raise_admin_error(action: str, exc: Exception) -> None:
@@ -119,7 +120,7 @@ async def request_logging_middleware(request: Request, call_next):
     started_at = time.perf_counter()
     with bind_context(request_id=request_id):
         if request.url.path.startswith("/admin"):
-            admin_api_key, admin_header, allow_unauth = _admin_auth_config()
+            admin_api_key, admin_header, allow_unauth, require_key = _admin_auth_config()
             if request.method.upper() == "OPTIONS":
                 pass
             elif allow_unauth:
@@ -129,9 +130,8 @@ async def request_logging_middleware(request: Request, call_next):
                 if not provided or provided != admin_api_key:
                     return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
             else:
-                # Backward-compatible behavior: if no admin key is configured,
-                # do not block admin endpoints.
-                pass
+                if require_key:
+                    return JSONResponse(status_code=503, content={"detail": "Admin API key not configured"})
 
         log_event(
             logger,
