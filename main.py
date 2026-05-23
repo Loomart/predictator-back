@@ -26,6 +26,7 @@ from backend.execution_recovery import recover_trading_state
 from backend.job_run_recorder import run_job
 from backend.trading_metrics import positions_detail, trading_summary
 from backend.trading_orchestrator import execute_confirmed_signals
+from backend.risk_manager import load_risk_config_from_env
 from backend.trading_state import disable_trading, enable_trading, is_trading_enabled
 from backend.market_filters import normalize_set, parse_csv_values
 from backend.runtime_switches import load_runtime_switches
@@ -336,6 +337,7 @@ def runtime_switches():
             "market_external_id_allowlist": sorted(filters["market_external_id_allowlist"]),
         },
         "scanner": switches["scanner"],
+        "risk": load_risk_config_from_env(),
     }
 
 
@@ -539,7 +541,11 @@ def run_pipeline_endpoint(
             sync_stats = sync_market_data(db, source, **sync_kwargs)
             scan_stats = run_market_scanner(db, **scanner_kwargs)
             confirmation_stats = process_all_signal_confirmations(db)
-            execution_stats = execute_confirmed_signals(db, get_execution_adapter())
+            execution_stats = execute_confirmed_signals(
+                db,
+                get_execution_adapter(),
+                risk_config=load_risk_config_from_env(),
+            )
             summary = {
                 "sync": sync_stats,
                 "scanner": scan_stats,
@@ -583,7 +589,11 @@ def run_confirmations(db: Session = Depends(get_db)):
 def run_execution(db: Session = Depends(get_db)):
     try:
         def _fn():
-            stats = execute_confirmed_signals(db, get_execution_adapter())
+            stats = execute_confirmed_signals(
+                db,
+                get_execution_adapter(),
+                risk_config=load_risk_config_from_env(),
+            )
             return stats, stats
 
         stats = run_job(db, job_type="execution", fn=_fn, source_name=str(os.getenv("EXECUTION_MODE", "paper")))
@@ -602,7 +612,11 @@ def run_execution(db: Session = Depends(get_db)):
 def run_trading_step(db: Session = Depends(get_db)):
     try:
         def _fn():
-            stats = execute_confirmed_signals(db, get_execution_adapter())
+            stats = execute_confirmed_signals(
+                db,
+                get_execution_adapter(),
+                risk_config=load_risk_config_from_env(),
+            )
             return stats, stats
 
         stats = run_job(db, job_type="trading_step", fn=_fn, source_name=str(os.getenv("EXECUTION_MODE", "paper")))

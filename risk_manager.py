@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+import os
 from typing import Any
 
 from sqlalchemy import func, select
@@ -25,6 +26,20 @@ DEFAULT_RISK_CONFIG: dict[str, Any] = {
 }
 
 
+RISK_ENV_MAP: dict[str, str] = {
+    "min_liquidity": "RISK_MIN_LIQUIDITY",
+    "max_spread": "RISK_MAX_SPREAD",
+    "max_open_orders": "RISK_MAX_OPEN_ORDERS",
+    "max_open_orders_per_market": "RISK_MAX_OPEN_ORDERS_PER_MARKET",
+    "max_position_abs_per_market": "RISK_MAX_POSITION_ABS_PER_MARKET",
+    "max_total_abs_position": "RISK_MAX_TOTAL_ABS_POSITION",
+    "max_orders_per_day": "RISK_MAX_ORDERS_PER_DAY",
+    "max_traded_quantity_per_day": "RISK_MAX_TRADED_QUANTITY_PER_DAY",
+    "base_quantity": "RISK_BASE_QUANTITY",
+    "max_edge": "RISK_MAX_EDGE",
+}
+
+
 def _clamp(value: float, min_value: float = 0.0, max_value: float = 1.0) -> float:
     return max(min_value, min(max_value, value))
 
@@ -36,6 +51,20 @@ def _as_float(value: Any, default: float = 0.0) -> float:
         return float(value)
     except (TypeError, ValueError):
         return default
+
+
+def load_risk_config_from_env() -> dict[str, Any]:
+    config = dict(DEFAULT_RISK_CONFIG)
+    for key, env_name in RISK_ENV_MAP.items():
+        raw = os.getenv(env_name)
+        if raw is None or str(raw).strip() == "":
+            continue
+        parsed = _as_float(raw, default=float(config[key]))
+        if isinstance(DEFAULT_RISK_CONFIG.get(key), int):
+            config[key] = int(parsed)
+        else:
+            config[key] = float(parsed)
+    return config
 
 
 @dataclass(frozen=True)

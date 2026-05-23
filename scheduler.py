@@ -9,6 +9,7 @@ from backend.scheduler_state import is_running, set_running
 from backend.signal_confirmation_processor import process_all_signal_confirmations
 from backend.execution_factory import get_execution_adapter
 from backend.trading_orchestrator import execute_confirmed_signals
+from backend.risk_manager import load_risk_config_from_env
 from backend.job_run_recorder import run_job
 from backend.logging_utils import log_event
 
@@ -28,7 +29,11 @@ def run_once():
             sync_summary = sync_market_data(db, source)
             scan_summary = run_market_scanner(db)
             confirmations_summary = process_all_signal_confirmations(db)
-            execution_summary = execute_confirmed_signals(db, get_execution_adapter())
+            execution_summary = execute_confirmed_signals(
+                db,
+                get_execution_adapter(),
+                risk_config=load_risk_config_from_env(),
+            )
             summary = {
                 "sync": sync_summary,
                 "scanner": scan_summary,

@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta, timezone
 
 from backend.db import SessionLocal
@@ -82,5 +83,7 @@ def cleanup_old_data(dry_run: bool = True):
 
 
 if __name__ == "__main__":
-    # Seguridad: por defecto solo simula.
-    cleanup_old_data(dry_run=False)
+    dry_run_env = str(os.getenv("CLEANUP_DRY_RUN", "true")).strip().lower()
+    dry_run = dry_run_env in {"1", "true", "yes", "on"}
+    # Seguridad: por defecto solo simula. Para borrado real, usar CLEANUP_DRY_RUN=false.
+    cleanup_old_data(dry_run=dry_run)
