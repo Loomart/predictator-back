@@ -75,6 +75,28 @@ def ensure_schema_compatibility() -> None:
         if "last_error" not in columns:
             connection.execute(text("ALTER TABLE orders ADD COLUMN last_error TEXT NULL"))
 
+    lock_down_public_api(tables)
+
+
+# Tables this app creates. Kept here so db.py does not import the models.
+APP_TABLES = (
+    "markets", "market_snapshots", "signals", "signal_evaluations", "orders", "fills",
+    "positions", "job_runs", "app_settings",
+)
+
+
+def lock_down_public_api(existing_tables: set[str] | None = None) -> None:
+    """On Supabase every table in "public" is reachable through its REST API with the
+    anon key. Turning on row level security with no policies closes that door; this
+    backend connects as the table owner, which RLS does not restrict."""
+    if engine.dialect.name != "postgresql":
+        return
+    tables = existing_tables if existing_tables is not None else set(inspect(engine).get_table_names())
+    with engine.begin() as connection:
+        for table in APP_TABLES:
+            if table in tables:
+                connection.execute(text(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY'))
+
 
 def get_db():
     db = SessionLocal()
