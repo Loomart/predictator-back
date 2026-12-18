@@ -99,6 +99,13 @@ def startup_schema_checks():
     # Create missing tables on a fresh database, then apply the small additive patches.
     Base.metadata.create_all(bind=engine)
     ensure_schema_compatibility()
+    # On a server the pipeline should run without anyone pressing "start" after each deploy.
+    if os.getenv("SCHEDULER_AUTOSTART", "false").strip().lower() in {"1", "true", "yes", "on"}:
+        _start_scheduler_thread()
+        log_event(logger, "scheduler_autostart")
+
+
+PUBLIC_PATHS = frozenset({"/"})
 
 
 @app.middleware("http")
@@ -106,7 +113,8 @@ async def request_logging_middleware(request: Request, call_next):
     request_id = str(uuid4())[:8]
     started_at = time.perf_counter()
     with bind_context(request_id=request_id):
-        if request.url.path.startswith("/admin") and request.method.upper() != "OPTIONS":
+        # Everything but the liveness probe "/" needs an admin (session or API key).
+        if request.url.path not in PUBLIC_PATHS and request.method.upper() != "OPTIONS":
             refusal = await run_in_threadpool(check_admin_request, request.headers)
             if refusal is not None:
                 status_code, detail = refusal
@@ -693,20 +701,22 @@ def scheduler_status():
     }
 
 
-@app.post("/admin/scheduler/start")
-def scheduler_start():
+def _start_scheduler_thread() -> bool:
+    """Start the pipeline loop in a background thread. False if it was already running."""
     if is_running():
-        return {"status": "already_running"}
+        return False
 
-    def run():
-        scheduler_main()
-
-    thread = threading.Thread(target=run, daemon=True)
+    thread = threading.Thread(target=scheduler_main, daemon=True)
     set_thread(thread)
     set_running(True)
-
     thread.start()
+    return True
 
+
+@app.post("/admin/scheduler/start")
+def scheduler_start():
+    if not _start_scheduler_thread():
+        return {"status": "already_running"}
     return {"status": "started"}
 
 

@@ -1,4 +1,4 @@
-"""Who may call /admin/*.
+"""Who may call the API (every route except the liveness probe "/").
 
 Two ways in, either is enough:
 

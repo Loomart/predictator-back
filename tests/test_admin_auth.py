@@ -84,8 +84,15 @@ def test_supabase_unreachable_refuses_and_is_not_cached(client, monkeypatch):
     assert admin_auth._cache == {}
 
 
-def test_public_reads_need_no_auth(client):
-    assert client.get("/markets").status_code == 200
+def test_only_the_liveness_probe_is_public(client, supabase):
+    assert client.get("/").status_code == 200
+    for path in ("/markets", "/orders", "/positions", "/signals", "/health", "/metrics", "/docs", "/openapi.json"):
+        assert client.get(path).status_code == 401, path
+
+
+def test_reads_work_with_an_admin_session(client, supabase):
+    assert client.get("/markets", headers=_bearer(ADMIN_TOKEN)).status_code == 200
+    assert client.get("/markets", headers=_bearer(USER_TOKEN)).status_code == 403
 
 
 def test_cors_allows_configured_origin_even_on_refusal(client, supabase):
@@ -107,7 +114,7 @@ def test_cors_allows_configured_origin_even_on_refusal(client, supabase):
 
 
 def test_cors_rejects_other_origins(client):
-    response = client.get("/markets", headers={"Origin": "https://evil.example"})
+    response = client.get("/", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in response.headers
 
 

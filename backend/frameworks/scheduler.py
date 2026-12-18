@@ -1,3 +1,4 @@
+import os
 import time
 from datetime import UTC, datetime
 import logging
@@ -17,7 +18,7 @@ from backend.frameworks.logging_utils import log_event
 logger = logging.getLogger(__name__)
 
 
-INTERVAL_SECONDS = 300
+INTERVAL_SECONDS = max(30, int(os.getenv("SCHEDULER_INTERVAL_SECONDS", "300")))
 
 
 def run_once():

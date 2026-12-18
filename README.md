@@ -15,6 +15,21 @@ Run commands from the repo root: the code is the `backend` package. Tables are c
 
 With `MARKET_SOURCE=mock` everything works without network access; `polymarket` reads real markets.
 
+### With Docker (API + Postgres)
+
+```bash
+docker compose up --build     # API on http://localhost:8000, admin key "local-dev-key"
+curl -X POST -H "X-Admin-API-Key: local-dev-key" localhost:8000/admin/run-pipeline
+```
+
+## Deploy
+
+The `Dockerfile` runs on any host that builds Docker images (Railway, Render, Fly…). It needs an **always-on** service: the scheduler lives inside the API process, so a host that puts the app to sleep stops it, and there must be **one** instance with one worker.
+
+1. Create a Postgres database and set `DATABASE_URL` (`postgres://` URLs are accepted).
+2. Set the variables from `.env.example`. At least: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same project as LuisFigueira), `ADMIN_API_KEY`, `CORS_ALLOWED_ORIGINS=https://luis-figueira.net`, `EXECUTION_MODE=paper`, `MARKET_SOURCE` and `SCHEDULER_AUTOSTART=true`.
+3. The service listens on `$PORT` (default 8000). Use `/` as the health check: it is the only route that needs no auth.
+
 ## Tests
 
 ```bash
@@ -37,12 +52,14 @@ They use a throwaway SQLite database, mock market data and paper trading (`tests
 
 ## API
 
-- Public reads: `/markets`, `/markets/{id}`, `/snapshots`, `/signals`, `/orders`, `/fills`, `/positions`, `/health`, `/metrics`.
-- Admin (`/admin/*`): run sync / scanner / confirmations / execution / pipeline, enable or disable trading, circuit breaker, reconcile, recover, job runs and the scheduler.
+Every route except `/` needs an admin (see below).
+
+- Reads: `/markets`, `/markets/{id}`, `/snapshots`, `/signals`, `/orders`, `/fills`, `/positions`, `/health`, `/metrics`, `/docs`.
+- Actions (`/admin/*`): run sync / scanner / confirmations / execution / pipeline, enable or disable trading, circuit breaker, reconcile, recover, job runs and the scheduler.
 
 ## Admin access
 
-`/admin/*` lets in either of these (`backend/frameworks/admin_auth.py`):
+Every route but `/` lets in either of these (`backend/frameworks/admin_auth.py`):
 
 1. **An admin's Supabase session**: header `Authorization: Bearer <access token>`. This is what the admin tab in LuisFigueira sends. The backend calls the `public.is_admin()` RPC of the same Supabase project with that token, so an expired or fake token, or a user who is not admin, gets 403. The answer is cached for 60 s. Needs `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
 2. **The static key** `ADMIN_API_KEY` in header `X-Admin-API-Key`, for scripts and cron jobs. Never ship it to a browser.

@@ -17,6 +17,10 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL no esta configurada en .env (raiz o backend/.env)")
 
+# Hosts such as Render and Heroku hand out "postgres://", which SQLAlchemy 2 no longer accepts.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
+
 
 def _should_force_ssl(database_url: str) -> bool:
     lowered = database_url.lower()
