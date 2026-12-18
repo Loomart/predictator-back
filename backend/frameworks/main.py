@@ -9,11 +9,13 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.responses import Response
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.adapters import crud
 from backend.core.entities import schemas
+from backend.frameworks.admin_auth import check_admin_request
 from backend.frameworks.db import engine, ensure_schema_compatibility, get_db, test_connection
 from backend.adapters.ingest import get_market_source, sync_market_data
 from backend.core.entities.models import Base, JobRun, MarketSnapshot, Order, Signal
@@ -82,14 +84,6 @@ def _build_scanner_threshold_overrides(
     return {key: float(value) for key, value in pairs.items() if value is not None}
 
 
-def _admin_auth_config() -> tuple[str | None, str, bool, bool]:
-    api_key = os.getenv("ADMIN_API_KEY")
-    header = os.getenv("ADMIN_API_KEY_HEADER", "X-Admin-API-Key")
-    allow_unauth = os.getenv("ADMIN_API_KEY_ALLOW_UNAUTH", "false").strip().lower() in {"1", "true", "yes", "on"}
-    require_key = os.getenv("ADMIN_API_KEY_REQUIRED", "true").strip().lower() in {"1", "true", "yes", "on"}
-    return api_key, header, allow_unauth, require_key
-
-
 def _raise_admin_error(action: str, exc: Exception) -> None:
     # Never expose internals in responses; traceback logging is opt-in.
     if LOG_TRACEBACKS:
@@ -98,16 +92,6 @@ def _raise_admin_error(action: str, exc: Exception) -> None:
         logger.error("[ADMIN][%s] failed: %s", action, exc.__class__.__name__)
     raise HTTPException(status_code=500, detail=f"{action.capitalize()} failed")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
 @app.on_event("startup")
@@ -115,6 +99,13 @@ def startup_schema_checks():
     # Create missing tables on a fresh database, then apply the small additive patches.
     Base.metadata.create_all(bind=engine)
     ensure_schema_compatibility()
+    # On a server the pipeline should run without anyone pressing "start" after each deploy.
+    if os.getenv("SCHEDULER_AUTOSTART", "false").strip().lower() in {"1", "true", "yes", "on"}:
+        _start_scheduler_thread()
+        log_event(logger, "scheduler_autostart")
+
+
+PUBLIC_PATHS = frozenset({"/"})
 
 
 @app.middleware("http")
@@ -122,19 +113,12 @@ async def request_logging_middleware(request: Request, call_next):
     request_id = str(uuid4())[:8]
     started_at = time.perf_counter()
     with bind_context(request_id=request_id):
-        if request.url.path.startswith("/admin"):
-            admin_api_key, admin_header, allow_unauth, require_key = _admin_auth_config()
-            if request.method.upper() == "OPTIONS":
-                pass
-            elif allow_unauth:
-                pass
-            elif admin_api_key:
-                provided = request.headers.get(admin_header) or request.headers.get(admin_header.lower())
-                if not provided or provided != admin_api_key:
-                    return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
-            else:
-                if require_key:
-                    return JSONResponse(status_code=503, content={"detail": "Admin API key not configured"})
+        # Everything but the liveness probe "/" needs an admin (session or API key).
+        if request.url.path not in PUBLIC_PATHS and request.method.upper() != "OPTIONS":
+            refusal = await run_in_threadpool(check_admin_request, request.headers)
+            if refusal is not None:
+                status_code, detail = refusal
+                return JSONResponse(status_code=status_code, content={"detail": detail})
 
         log_event(
             logger,
@@ -170,6 +154,22 @@ async def request_logging_middleware(request: Request, call_next):
         )
         observe_request(method=request.method, path=request.url.path, status=int(response.status_code), elapsed_seconds=elapsed)
         return response
+
+
+def _cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173")
+    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+
+
+# Added after the auth middleware so it wraps it: refusals (401/403) still carry CORS headers
+# and the browser shows the real status instead of a CORS error.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", os.getenv("ADMIN_API_KEY_HEADER", "X-Admin-API-Key")],
+)
 
 
 @app.get("/metrics")
@@ -351,22 +351,22 @@ def get_trading_positions(db: Session = Depends(get_db)):
 
 
 @app.get("/admin/trading/status")
-def get_trading_status():
+def get_trading_status(db: Session = Depends(get_db)):
     return {
-        "enabled": is_trading_enabled(),
+        "enabled": is_trading_enabled(db),
     }
 
 
 @app.post("/admin/trading/enable")
-def enable_trading_endpoint():
-    enable_trading()
-    return {"enabled": is_trading_enabled()}
+def enable_trading_endpoint(db: Session = Depends(get_db)):
+    enable_trading(db)
+    return {"enabled": is_trading_enabled(db)}
 
 
 @app.post("/admin/trading/disable")
-def disable_trading_endpoint():
-    disable_trading()
-    return {"enabled": is_trading_enabled()}
+def disable_trading_endpoint(db: Session = Depends(get_db)):
+    disable_trading(db)
+    return {"enabled": is_trading_enabled(db)}
 
 
 # Admin endpoints for manual execution
@@ -701,20 +701,22 @@ def scheduler_status():
     }
 
 
-@app.post("/admin/scheduler/start")
-def scheduler_start():
+def _start_scheduler_thread() -> bool:
+    """Start the pipeline loop in a background thread. False if it was already running."""
     if is_running():
-        return {"status": "already_running"}
+        return False
 
-    def run():
-        scheduler_main()
-
-    thread = threading.Thread(target=run, daemon=True)
+    thread = threading.Thread(target=scheduler_main, daemon=True)
     set_thread(thread)
     set_running(True)
-
     thread.start()
+    return True
 
+
+@app.post("/admin/scheduler/start")
+def scheduler_start():
+    if not _start_scheduler_thread():
+        return {"status": "already_running"}
     return {"status": "started"}
 
 

@@ -1,0 +1,34 @@
+# Local run with Postgres: docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: predictator
+      POSTGRES_PASSWORD: predictator
+      POSTGRES_DB: predictator
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U predictator"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://predictator:predictator@db:5432/predictator
+      MARKET_SOURCE: ${MARKET_SOURCE:-mock}
+      DB_SSLMODE: disable
+      EXECUTION_MODE: paper
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-local-dev-key}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

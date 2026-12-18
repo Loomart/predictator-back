@@ -1,0 +1,46 @@
+# Runs the trading pipeline (sync -> scanner -> confirmations -> simulated orders)
+# every 15 minutes against the production database, and a daily cleanup.
+# Setup (README "Deploy"): secret DATABASE_URL and variable PIPELINE_ENABLED=true.
+# Set PIPELINE_ENABLED to anything else to pause it.
+name: Pipeline
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+    - cron: "40 3 * * *" # daily cleanup
+  workflow_dispatch:
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    if: vars.PIPELINE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MARKET_SOURCE: ${{ vars.MARKET_SOURCE || 'polymarket' }}
+      POLYMARKET_MARKETS_URL: ${{ vars.POLYMARKET_MARKETS_URL || 'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=200' }}
+      # Simulated money only, whatever else is configured.
+      EXECUTION_MODE: paper
+      POLYMARKET_EXECUTION_ENABLED: "false"
+      POLYMARKET_DRY_RUN: "true"
+      SNAPSHOT_RETENTION_DAYS: ${{ vars.SNAPSHOT_RETENTION_DAYS || '30' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Cleanup old data
+        if: github.event.schedule == '40 3 * * *'
+        run: python -m backend.entrypoints.run_cleanup
+      - name: Pipeline
+        if: github.event.schedule != '40 3 * * *'
+        run: python -m backend.entrypoints.run_pipeline

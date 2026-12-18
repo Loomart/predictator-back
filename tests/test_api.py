@@ -1,9 +1,9 @@
 """End-to-end smoke tests of the HTTP API with mock data and paper trading."""
 
 
-def test_root_and_health(client):
+def test_root_and_health(client, admin_headers):
     assert client.get("/").status_code == 200
-    health = client.get("/health")
+    health = client.get("/health", headers=admin_headers)
     assert health.status_code == 200, health.text
 
 
@@ -22,12 +22,12 @@ def test_admin_with_key(client, admin_headers):
 def test_full_pipeline_with_mock_data(client, admin_headers):
     sync = client.post("/admin/run-sync", headers=admin_headers)
     assert sync.status_code == 200, sync.text
-    markets = client.get("/markets")
+    markets = client.get("/markets", headers=admin_headers)
     assert markets.status_code == 200
     assert len(markets.json()) > 0
 
     market_id = markets.json()[0]["id"]
-    detail = client.get(f"/markets/{market_id}")
+    detail = client.get(f"/markets/{market_id}", headers=admin_headers)
     assert detail.status_code == 200
 
     for path in ("/admin/run-scanner", "/admin/run-confirmations", "/admin/run-execution"):
@@ -42,7 +42,7 @@ def test_full_pipeline_with_mock_data(client, admin_headers):
 
 def test_read_endpoints(client, admin_headers):
     for path in ("/snapshots", "/signals", "/orders", "/fills", "/positions"):
-        assert client.get(path).status_code == 200, path
+        assert client.get(path, headers=admin_headers).status_code == 200, path
     for path in (
         "/admin/trading/summary",
         "/admin/metrics",

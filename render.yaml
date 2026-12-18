@@ -1,0 +1,35 @@
+# Render Blueprint: the API for the LuisFigueira admin tab, on the free plan.
+# It sleeps when idle and wakes on the first request (~30-60 s). The pipeline
+# does not run here: GitHub Actions runs it every 15 min (.github/workflows/pipeline.yml).
+services:
+  - type: web
+    name: predictator-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    autoDeploy: true
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL # Supabase session pooler URL of the predictator project
+        sync: false
+      - key: SUPABASE_URL # LuisFigueira's Supabase project (for admin sign-in)
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://luis-figueira.net,http://localhost:5173
+      - key: MARKET_SOURCE
+        value: polymarket
+      - key: POLYMARKET_MARKETS_URL
+        value: https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=200
+      - key: EXECUTION_MODE
+        value: paper
+      - key: POLYMARKET_EXECUTION_ENABLED
+        value: "false"
+      - key: POLYMARKET_DRY_RUN
+        value: "true"
+      - key: SCHEDULER_AUTOSTART
+        value: "false"
