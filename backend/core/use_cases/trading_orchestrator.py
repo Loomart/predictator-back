@@ -79,7 +79,7 @@ def execute_confirmed_signals(
     risk_config: dict[str, Any] | None = None,
     execution_config: dict[str, Any] | None = None,
 ) -> dict[str, int]:
-    if not is_trading_enabled():
+    if not is_trading_enabled(session):
         return {
             "signals_considered": 0,
             "signals_executed": 0,

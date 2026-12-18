@@ -351,22 +351,22 @@ def get_trading_positions(db: Session = Depends(get_db)):
 
 
 @app.get("/admin/trading/status")
-def get_trading_status():
+def get_trading_status(db: Session = Depends(get_db)):
     return {
-        "enabled": is_trading_enabled(),
+        "enabled": is_trading_enabled(db),
     }
 
 
 @app.post("/admin/trading/enable")
-def enable_trading_endpoint():
-    enable_trading()
-    return {"enabled": is_trading_enabled()}
+def enable_trading_endpoint(db: Session = Depends(get_db)):
+    enable_trading(db)
+    return {"enabled": is_trading_enabled(db)}
 
 
 @app.post("/admin/trading/disable")
-def disable_trading_endpoint():
-    disable_trading()
-    return {"enabled": is_trading_enabled()}
+def disable_trading_endpoint(db: Session = Depends(get_db)):
+    disable_trading(db)
+    return {"enabled": is_trading_enabled(db)}
 
 
 # Admin endpoints for manual execution

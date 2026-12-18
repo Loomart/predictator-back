@@ -22,15 +22,30 @@ docker compose up --build     # API on http://localhost:8000, admin key "local-d
 curl -X POST -H "X-Admin-API-Key: local-dev-key" localhost:8000/admin/run-pipeline
 ```
 
-## Deploy
+## Deploy (free: Supabase + GitHub Actions + Render)
 
-The `Dockerfile` runs on any host that builds Docker images (Railway, Render, Fly…). It needs an **always-on** service: the scheduler lives inside the API process, so a host that puts the app to sleep stops it, and there must be **one** instance with one worker.
+Nothing runs 24 h. Three free pieces share one database:
 
-1. Create a Postgres database and set `DATABASE_URL` (`postgres://` URLs are accepted).
-2. Set the variables from `.env.example`. At least: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same project as LuisFigueira), `ADMIN_API_KEY`, `CORS_ALLOWED_ORIGINS=https://luis-figueira.net`, `EXECUTION_MODE=paper`, `MARKET_SOURCE` and `SCHEDULER_AUTOSTART=true`.
-3. The service listens on `$PORT` (default 8000). Use `/` as the health check: it is the only route that needs no auth.
+| Piece | Where | What it does |
+|---|---|---|
+| Database | a free Supabase project, separate from LuisFigueira's | Postgres. Tables are created by the first run. |
+| Pipeline | GitHub Actions, `.github/workflows/pipeline.yml` | every 15 min: sync → scanner → confirmations → simulated orders; daily cleanup of snapshots older than 30 days |
+| API | Render free web service, `render.yaml` | what the LuisFigueira admin tab calls; sleeps when idle and wakes on the first request (~30-60 s) |
 
-**Raspberry Pi / home server:** `deploy/pi/` has a ready compose file (API, Postgres, daily backups and a public HTTPS address through Tailscale Funnel, no router ports) and a step-by-step guide in Spanish: [deploy/pi/README.md](deploy/pi/README.md).
+Setup:
+
+1. **Supabase**: new project → *Connect* → copy the **Session pooler** URI (GitHub Actions and Render have no IPv6, so not the direct connection) and put the database password in it.
+2. **GitHub** (this repo → Settings → Secrets and variables → Actions): secret `DATABASE_URL` = that URI; variable `PIPELINE_ENABLED` = `true`. Run the *Pipeline* workflow once by hand (*Actions → Pipeline → Run workflow*) to create the tables.
+3. **Render**: *New → Blueprint* → this repo. Fill `DATABASE_URL` (same URI) and `SUPABASE_URL` / `SUPABASE_ANON_KEY` (LuisFigueira's project, for admin sign-in). The URL Render gives (`https://predictator-api-….onrender.com`) is what LuisFigueira uses.
+
+Notes:
+- The trading on/off switch is stored in the database (`app_settings`), so the panel's switch also stops the scheduled runs.
+- GitHub may start scheduled runs a few minutes late, and disables schedules in a public repo after 60 days without commits (it emails you; one click re-enables it).
+- Money is simulated: the workflow and `render.yaml` pin `EXECUTION_MODE=paper`.
+
+### Other ways
+
+The `Dockerfile` runs on any always-on Docker host (one instance, one worker; set `SCHEDULER_AUTOSTART=true` there so the pipeline loops inside the API). `deploy/pi/` has a ready setup for a Raspberry Pi or home server (API, Postgres, daily backups, HTTPS through Tailscale Funnel) with a guide in Spanish: [deploy/pi/README.md](deploy/pi/README.md).
 
 ## Tests
 

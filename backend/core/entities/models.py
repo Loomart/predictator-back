@@ -20,6 +20,17 @@ def utc_now_naive() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+class AppSetting(Base):
+    """Small key/value store for switches that must survive restarts and be shared
+    between the API and the scheduled pipeline runs (e.g. trading on/off)."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, onupdate=utc_now_naive, nullable=False)
+
+
 class Market(Base):
     __tablename__ = "markets"
 

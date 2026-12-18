@@ -12,9 +12,9 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from backend.frameworks.db import SessionLocal
+from backend.frameworks.db import SessionLocal, engine, ensure_schema_compatibility
 from backend.adapters.ingest import get_market_source, sync_market_data
-from backend.core.entities.models import JobRun
+from backend.core.entities.models import Base, JobRun
 from backend.core.use_cases.scanner import run_market_scanner
 from backend.core.use_cases.signal_confirmation_processor import process_all_signal_confirmations
 from backend.adapters.execution_factory import get_execution_adapter
@@ -39,6 +39,10 @@ def main() -> int:
     source_name = os.getenv("MARKET_SOURCE", "mock")
     
     print("[PIPELINE START]")
+
+    # Scheduled runs (GitHub Actions) may be the first thing to touch a new database.
+    Base.metadata.create_all(bind=engine)
+    ensure_schema_compatibility()
 
     db = SessionLocal()
     try:
