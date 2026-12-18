@@ -38,7 +38,16 @@ They use a throwaway SQLite database, mock market data and paper trading (`tests
 ## API
 
 - Public reads: `/markets`, `/markets/{id}`, `/snapshots`, `/signals`, `/orders`, `/fills`, `/positions`, `/health`, `/metrics`.
-- Admin (`/admin/*`, header `X-Admin-API-Key`): run sync / scanner / confirmations / execution / pipeline, enable or disable trading, circuit breaker, reconcile, recover, job runs and the scheduler.
+- Admin (`/admin/*`): run sync / scanner / confirmations / execution / pipeline, enable or disable trading, circuit breaker, reconcile, recover, job runs and the scheduler.
+
+## Admin access
+
+`/admin/*` lets in either of these (`backend/frameworks/admin_auth.py`):
+
+1. **An admin's Supabase session**: header `Authorization: Bearer <access token>`. This is what the admin tab in LuisFigueira sends. The backend calls the `public.is_admin()` RPC of the same Supabase project with that token, so an expired or fake token, or a user who is not admin, gets 403. The answer is cached for 60 s. Needs `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+2. **The static key** `ADMIN_API_KEY` in header `X-Admin-API-Key`, for scripts and cron jobs. Never ship it to a browser.
+
+Browsers can only call the API from the origins in `CORS_ALLOWED_ORIGINS`.
 
 ## Money
 
