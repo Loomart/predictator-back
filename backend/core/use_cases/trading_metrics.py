@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.models import MarketSnapshot, Order, Position
+from backend.core.entities.models import MarketSnapshot, Order, Position
 
 
 def trading_summary(session: Session) -> dict[str, Any]:

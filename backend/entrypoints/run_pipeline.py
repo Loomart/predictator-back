@@ -3,7 +3,7 @@
 Pipeline runner for ingestion and scanning.
 
 Runs market synchronization first, then executes the scanner.
-Can be run directly with: python run_pipeline.py
+Run from the repo root with: python -m backend.entrypoints.run_pipeline
 """
 
 import json
@@ -12,13 +12,13 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from backend.db import SessionLocal
-from backend.ingest import get_market_source, sync_market_data
-from backend.models import JobRun
-from backend.scanner import run_market_scanner
-from backend.signal_confirmation_processor import process_all_signal_confirmations
-from backend.execution_factory import get_execution_adapter
-from backend.trading_orchestrator import execute_confirmed_signals
+from backend.frameworks.db import SessionLocal
+from backend.adapters.ingest import get_market_source, sync_market_data
+from backend.core.entities.models import JobRun
+from backend.core.use_cases.scanner import run_market_scanner
+from backend.core.use_cases.signal_confirmation_processor import process_all_signal_confirmations
+from backend.adapters.execution_factory import get_execution_adapter
+from backend.core.use_cases.trading_orchestrator import execute_confirmed_signals
 
 
 def _print_section(title: str) -> None:

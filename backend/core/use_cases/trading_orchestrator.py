@@ -7,14 +7,14 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.execution_adapter import ExecutionAdapter
-from backend.models import Fill, Order, Position, Signal
-from backend.risk_manager import RiskDecision, propose_order_for_signal
-from backend.trading_state import is_trading_enabled
-from backend.circuit_breaker import is_open as is_execution_circuit_open, record_failure, record_success
-from backend.retry_policy import RetryPolicy, retry_call
-from backend.logging_utils import bind_context, log_event
-from backend.execution_errors import ExecutionDryRun
+from backend.adapters.execution_adapter import ExecutionAdapter
+from backend.core.entities.models import Fill, Order, Position, Signal
+from backend.core.use_cases.risk_manager import RiskDecision, propose_order_for_signal
+from backend.frameworks.trading_state import is_trading_enabled
+from backend.frameworks.circuit_breaker import is_open as is_execution_circuit_open, record_failure, record_success
+from backend.frameworks.retry_policy import RetryPolicy, retry_call
+from backend.frameworks.logging_utils import bind_context, log_event
+from backend.core.entities.execution_errors import ExecutionDryRun
 
 
 logger = logging.getLogger(__name__)

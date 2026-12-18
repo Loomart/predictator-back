@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.models import Fill, Order, Position
+from backend.core.entities.models import Fill, Order, Position
 
 
 def rebuild_positions_from_fills(session: Session) -> dict[str, Any]:

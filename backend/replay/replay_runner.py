@@ -6,8 +6,8 @@ from typing import Iterable
 
 from sqlalchemy import select
 
-from backend.db import SessionLocal
-from backend.models import Market, MarketSnapshot
+from backend.frameworks.db import SessionLocal
+from backend.core.entities.models import Market, MarketSnapshot
 from backend.replay.replay_engine import ReplayEngine
 from backend.replay.replay_models import HistoricalSnapshot, ReplayConfig
 

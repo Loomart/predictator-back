@@ -10,9 +10,9 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.models import Market, MarketSnapshot
-from backend.market_filters import category_matches, external_id_matches, title_matches
-from backend.runtime_switches import load_runtime_switches
+from backend.core.entities.models import Market, MarketSnapshot
+from backend.core.entities.market_filters import category_matches, external_id_matches, title_matches
+from backend.frameworks.runtime_switches import load_runtime_switches
 from .market_source import MarketSource, MarketWithSnapshot, NormalizedSnapshot
 
 logger = logging.getLogger("backend.sync")

@@ -6,7 +6,7 @@ from typing import Any, Callable, TypeVar
 
 from sqlalchemy.orm import Session
 
-from backend.models import JobRun
+from backend.core.entities.models import JobRun
 
 
 T = TypeVar("T")

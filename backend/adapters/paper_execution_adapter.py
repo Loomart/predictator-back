@@ -7,8 +7,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.execution_adapter import ExecutionAdapter, ExecutionFill
-from backend.models import MarketSnapshot
+from backend.adapters.execution_adapter import ExecutionAdapter, ExecutionFill
+from backend.core.entities.models import MarketSnapshot
 
 
 DEFAULT_PAPER_EXECUTION_CONFIG: dict[str, Any] = {

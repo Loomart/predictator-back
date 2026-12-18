@@ -6,9 +6,9 @@ from typing import Any
 import requests
 from sqlalchemy.orm import Session
 
-from backend.execution_adapter import ExecutionAdapter, ExecutionFill
-from backend.execution_errors import ExecutionDryRun
-from backend.models import Market
+from backend.adapters.execution_adapter import ExecutionAdapter, ExecutionFill
+from backend.core.entities.execution_errors import ExecutionDryRun
+from backend.core.entities.models import Market
 
 
 def polymarket_config_status() -> dict[str, Any]:

@@ -8,15 +8,15 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from backend.market_filters import (
+from backend.core.entities.market_filters import (
     category_matches,
     external_id_matches,
     normalize_set,
     parse_csv_values,
     title_matches,
 )
-from backend.runtime_switches import load_runtime_switches
-from backend.models import Market, MarketSnapshot, Signal
+from backend.frameworks.runtime_switches import load_runtime_switches
+from backend.core.entities.models import Market, MarketSnapshot, Signal
 
 
 DEFAULT_WINDOW_SIZE = 10

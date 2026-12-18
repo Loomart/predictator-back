@@ -2,16 +2,16 @@ import time
 from datetime import UTC, datetime
 import logging
 
-from backend.db import SessionLocal
-from backend.ingest import get_market_source, sync_market_data
-from backend.scanner import run_market_scanner
-from backend.scheduler_state import is_running, set_running
-from backend.signal_confirmation_processor import process_all_signal_confirmations
-from backend.execution_factory import get_execution_adapter
-from backend.trading_orchestrator import execute_confirmed_signals
-from backend.risk_manager import load_risk_config_from_env
-from backend.job_run_recorder import run_job
-from backend.logging_utils import log_event
+from backend.frameworks.db import SessionLocal
+from backend.adapters.ingest import get_market_source, sync_market_data
+from backend.core.use_cases.scanner import run_market_scanner
+from backend.frameworks.scheduler_state import is_running, set_running
+from backend.core.use_cases.signal_confirmation_processor import process_all_signal_confirmations
+from backend.adapters.execution_factory import get_execution_adapter
+from backend.core.use_cases.trading_orchestrator import execute_confirmed_signals
+from backend.core.use_cases.risk_manager import load_risk_config_from_env
+from backend.core.use_cases.job_run_recorder import run_job
+from backend.frameworks.logging_utils import log_event
 
 
 logger = logging.getLogger(__name__)

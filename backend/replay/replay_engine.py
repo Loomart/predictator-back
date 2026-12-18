@@ -7,18 +7,18 @@ from typing import Any, Iterable
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.circuit_breaker import reset as reset_circuit
-from backend.models import Base, Fill, Market, MarketSnapshot, Order, Position, Signal
-from backend.paper_execution_adapter import PaperExecutionAdapter
-from backend.reconciliation import rebuild_positions_from_fills
-from backend.signal_confirmation_processor import process_all_signal_confirmations
-from backend.trading_metrics import positions_detail, trading_summary
-from backend.trading_orchestrator import execute_confirmed_signals
-from backend.trading_state import enable_trading
-from backend.scanner import run_market_scanner
-from backend.scanner import get_recent_snapshots
-from backend.market_regime_analyzer import analyze_market_regime
-from backend.confirmation_config import DEFAULT_CONFIRMATION_CONFIG
+from backend.frameworks.circuit_breaker import reset as reset_circuit
+from backend.core.entities.models import Base, Fill, Market, MarketSnapshot, Order, Position, Signal
+from backend.adapters.paper_execution_adapter import PaperExecutionAdapter
+from backend.core.use_cases.reconciliation import rebuild_positions_from_fills
+from backend.core.use_cases.signal_confirmation_processor import process_all_signal_confirmations
+from backend.core.use_cases.trading_metrics import positions_detail, trading_summary
+from backend.core.use_cases.trading_orchestrator import execute_confirmed_signals
+from backend.frameworks.trading_state import enable_trading
+from backend.core.use_cases.scanner import run_market_scanner
+from backend.core.use_cases.scanner import get_recent_snapshots
+from backend.core.entities.market_regime_analyzer import analyze_market_regime
+from backend.core.entities.confirmation_config import DEFAULT_CONFIRMATION_CONFIG
 
 from backend.replay.replay_models import HistoricalSnapshot, ReplayConfig, ReplayRunResult, ReplayStepResult
 
@@ -30,10 +30,10 @@ def _frozen_utc_time(target: datetime):
         def now(cls, tz=None):
             return target if tz else target.replace(tzinfo=None)
 
-    import backend.confirmation_engine as confirmation_engine
-    import backend.scanner as scanner
-    import backend.signal_confirmation_processor as confirmation_processor
-    import backend.trading_orchestrator as trading_orchestrator
+    import backend.core.entities.confirmation_engine as confirmation_engine
+    import backend.core.use_cases.scanner as scanner
+    import backend.core.use_cases.signal_confirmation_processor as confirmation_processor
+    import backend.core.use_cases.trading_orchestrator as trading_orchestrator
 
     old_confirm = confirmation_engine.datetime
     old_scan = scanner.datetime

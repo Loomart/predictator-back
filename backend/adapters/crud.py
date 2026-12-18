@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session, joinedload
 
-from backend.models import Fill, JobRun, Market, MarketSnapshot, Order, Position, Signal, SignalEvaluation
+from backend.core.entities.models import Fill, JobRun, Market, MarketSnapshot, Order, Position, Signal, SignalEvaluation
 
 
 def get_markets(db: Session):

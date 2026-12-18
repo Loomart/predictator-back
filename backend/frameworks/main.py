@@ -12,29 +12,29 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend import crud
-from backend import schemas
-from backend.db import engine, ensure_schema_compatibility, get_db, test_connection
-from backend.ingest import get_market_source, sync_market_data
-from backend.models import Base, JobRun, MarketSnapshot, Order, Signal
-from backend.scanner import run_market_scanner
-from backend.signal_confirmation_processor import process_all_signal_confirmations
-from backend.execution_factory import execution_health, execution_status, get_execution_adapter
-from backend.circuit_breaker import reset as reset_execution_circuit, status as execution_circuit_status
-from backend.reconciliation import rebuild_positions_from_fills
-from backend.execution_recovery import recover_trading_state
-from backend.job_run_recorder import run_job
-from backend.trading_metrics import positions_detail, trading_summary
-from backend.trading_orchestrator import execute_confirmed_signals
-from backend.risk_manager import load_risk_config_from_env
-from backend.trading_state import disable_trading, enable_trading, is_trading_enabled
-from backend.market_filters import normalize_set, parse_csv_values
-from backend.runtime_switches import load_runtime_switches
+from backend.adapters import crud
+from backend.core.entities import schemas
+from backend.frameworks.db import engine, ensure_schema_compatibility, get_db, test_connection
+from backend.adapters.ingest import get_market_source, sync_market_data
+from backend.core.entities.models import Base, JobRun, MarketSnapshot, Order, Signal
+from backend.core.use_cases.scanner import run_market_scanner
+from backend.core.use_cases.signal_confirmation_processor import process_all_signal_confirmations
+from backend.adapters.execution_factory import execution_health, execution_status, get_execution_adapter
+from backend.frameworks.circuit_breaker import reset as reset_execution_circuit, status as execution_circuit_status
+from backend.core.use_cases.reconciliation import rebuild_positions_from_fills
+from backend.core.use_cases.execution_recovery import recover_trading_state
+from backend.core.use_cases.job_run_recorder import run_job
+from backend.core.use_cases.trading_metrics import positions_detail, trading_summary
+from backend.core.use_cases.trading_orchestrator import execute_confirmed_signals
+from backend.core.use_cases.risk_manager import load_risk_config_from_env
+from backend.frameworks.trading_state import disable_trading, enable_trading, is_trading_enabled
+from backend.core.entities.market_filters import normalize_set, parse_csv_values
+from backend.frameworks.runtime_switches import load_runtime_switches
 
-from backend.scheduler import main as scheduler_main
-from backend.scheduler_state import is_running, set_running, set_thread, get_thread
-from backend.logging_utils import bind_context, log_event
-from backend.prom_metrics import observe_request, render_latest
+from backend.frameworks.scheduler import main as scheduler_main
+from backend.frameworks.scheduler_state import is_running, set_running, set_thread, get_thread
+from backend.frameworks.logging_utils import bind_context, log_event
+from backend.frameworks.prom_metrics import observe_request, render_latest
 
 
 app = FastAPI(title="Prediction System API")

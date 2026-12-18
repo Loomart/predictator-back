@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from backend.market_filters import normalize_set, parse_csv_values
+from backend.core.entities.market_filters import normalize_set, parse_csv_values
 
 
 def _env_int(name: str, default: int) -> int:

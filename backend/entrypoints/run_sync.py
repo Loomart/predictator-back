@@ -3,14 +3,14 @@
 Market data synchronization runner.
 
 Executes market data ingestion from source to database.
-Can be run directly with: python run_sync.py
+Run from the repo root with: python -m backend.entrypoints.run_sync
 """
 
 import sys
 from datetime import datetime
 
-from backend.db import SessionLocal
-from backend.ingest import get_market_source, sync_market_data
+from backend.frameworks.db import SessionLocal
+from backend.adapters.ingest import get_market_source, sync_market_data
 
 
 def main() -> int:

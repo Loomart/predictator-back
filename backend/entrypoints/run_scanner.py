@@ -1,5 +1,5 @@
-from backend.db import SessionLocal
-from backend.scanner import run_market_scanner
+from backend.frameworks.db import SessionLocal
+from backend.core.use_cases.scanner import run_market_scanner
 
 
 def main():

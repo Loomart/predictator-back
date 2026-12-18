@@ -6,8 +6,8 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.models import Fill, Order, Position, Signal
-from backend.reconciliation import rebuild_positions_from_fills
+from backend.core.entities.models import Fill, Order, Position, Signal
+from backend.core.use_cases.reconciliation import rebuild_positions_from_fills
 
 
 DEFAULT_RECOVERY_CONFIG: dict[str, Any] = {

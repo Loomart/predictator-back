@@ -3,9 +3,9 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from backend.execution_adapter import ExecutionAdapter
-from backend.paper_execution_adapter import PaperExecutionAdapter
-from backend.polymarket_execution_adapter import PolymarketExecutionAdapter, polymarket_config_status
+from backend.adapters.execution_adapter import ExecutionAdapter
+from backend.adapters.paper_execution_adapter import PaperExecutionAdapter
+from backend.adapters.polymarket_execution_adapter import PolymarketExecutionAdapter, polymarket_config_status
 
 
 def get_execution_mode() -> str:
