@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 
 from backend import crud
 from backend import schemas
-from backend.db import ensure_schema_compatibility, get_db, test_connection
+from backend.db import engine, ensure_schema_compatibility, get_db, test_connection
 from backend.ingest import get_market_source, sync_market_data
-from backend.models import JobRun, MarketSnapshot, Order, Signal
+from backend.models import Base, JobRun, MarketSnapshot, Order, Signal
 from backend.scanner import run_market_scanner
 from backend.signal_confirmation_processor import process_all_signal_confirmations
 from backend.execution_factory import execution_health, execution_status, get_execution_adapter
@@ -112,6 +112,8 @@ app.add_middleware(
 
 @app.on_event("startup")
 def startup_schema_checks():
+    # Create missing tables on a fresh database, then apply the small additive patches.
+    Base.metadata.create_all(bind=engine)
     ensure_schema_compatibility()
 
 
