@@ -10,3 +10,7 @@ backend/**/__pycache__/
 .env
 .venv/
 .pytest_cache/
+
+# Pi deploy
+deploy/pi/.env
+deploy/pi/data/

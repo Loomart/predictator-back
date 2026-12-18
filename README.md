@@ -30,6 +30,8 @@ The `Dockerfile` runs on any host that builds Docker images (Railway, Render, Fl
 2. Set the variables from `.env.example`. At least: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same project as LuisFigueira), `ADMIN_API_KEY`, `CORS_ALLOWED_ORIGINS=https://luis-figueira.net`, `EXECUTION_MODE=paper`, `MARKET_SOURCE` and `SCHEDULER_AUTOSTART=true`.
 3. The service listens on `$PORT` (default 8000). Use `/` as the health check: it is the only route that needs no auth.
 
+**Raspberry Pi / home server:** `deploy/pi/` has a ready compose file (API, Postgres, daily backups and a public HTTPS address through Tailscale Funnel, no router ports) and a step-by-step guide in Spanish: [deploy/pi/README.md](deploy/pi/README.md).
+
 ## Tests
 
 ```bash

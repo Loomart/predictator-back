@@ -9,3 +9,4 @@ tests
 **/*.pyc
 .pytest_cache
 README.md
+deploy
