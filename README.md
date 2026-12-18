@@ -35,7 +35,7 @@ Nothing runs 24 h. Three free pieces share one database:
 Setup:
 
 1. **Supabase**: new project → *Connect* → copy the **Session pooler** URI (GitHub Actions and Render have no IPv6, so not the direct connection) and put the database password in it.
-2. **GitHub** (this repo → Settings → Secrets and variables → Actions): secret `DATABASE_URL` = that URI; variable `PIPELINE_ENABLED` = `true`. Run the *Pipeline* workflow once by hand (*Actions → Pipeline → Run workflow*) to create the tables.
+2. **GitHub** (this repo → Settings → Secrets and variables → Actions): secret `DATABASE_URL` = that URI (runs are skipped while it is missing; set the variable `PIPELINE_ENABLED` = `false` to pause). Run the *Pipeline* workflow once by hand (*Actions → Pipeline → Run workflow*) to create the tables.
 3. **Render**: *New → Blueprint* → this repo. Fill `DATABASE_URL` (same URI) and `SUPABASE_URL` / `SUPABASE_ANON_KEY` (LuisFigueira's project, for admin sign-in). The URL Render gives (`https://predictator-api-….onrender.com`) is what LuisFigueira uses.
 
 Notes:

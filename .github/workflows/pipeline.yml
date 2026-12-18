@@ -1,7 +1,7 @@
 # Runs the trading pipeline (sync -> scanner -> confirmations -> simulated orders)
 # every 15 minutes against the production database, and a daily cleanup.
-# Setup (README "Deploy"): secret DATABASE_URL and variable PIPELINE_ENABLED=true.
-# Set PIPELINE_ENABLED to anything else to pause it.
+# Setup (README "Deploy"): repository secret DATABASE_URL. Runs are skipped while it
+# is missing. To pause, set the repository variable PIPELINE_ENABLED to "false".
 name: Pipeline
 
 on:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   run:
-    if: vars.PIPELINE_ENABLED == 'true'
+    if: vars.PIPELINE_ENABLED != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -32,15 +32,27 @@ jobs:
       POLYMARKET_DRY_RUN: "true"
       SNAPSHOT_RETENTION_DAYS: ${{ vars.SNAPSHOT_RETENTION_DAYS || '30' }}
     steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL secret is not set; skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
       - uses: actions/setup-python@v5
+        if: steps.config.outputs.ready == 'true'
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+        if: steps.config.outputs.ready == 'true'
       - name: Cleanup old data
-        if: github.event.schedule == '40 3 * * *'
+        if: steps.config.outputs.ready == 'true' && github.event.schedule == '40 3 * * *'
         run: python -m backend.entrypoints.run_cleanup
       - name: Pipeline
-        if: github.event.schedule != '40 3 * * *'
+        if: steps.config.outputs.ready == 'true' && github.event.schedule != '40 3 * * *'
         run: python -m backend.entrypoints.run_pipeline
