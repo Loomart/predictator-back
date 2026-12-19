@@ -62,3 +62,21 @@ def test_reconcile_and_recover(client, admin_headers):
     for path in ("/admin/trading/reconcile", "/admin/trading/recover", "/admin/execution/circuit-breaker/reset"):
         response = client.post(path, headers=admin_headers)
         assert response.status_code == 200, f"{path}: {response.text}"
+
+
+def test_overview_has_everything_the_dashboard_needs(client, admin_headers):
+    client.post("/admin/run-pipeline", headers=admin_headers)
+    response = client.get("/admin/overview?limit=5", headers=admin_headers)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    for key in ("trading_enabled", "last_snapshot_at", "counts", "summary", "positions", "signals", "orders", "runs"):
+        assert key in data, key
+    assert data["counts"]["markets"] > 0
+    assert len(data["signals"]) <= 5
+    assert data["runs"][0]["job_type"]
+    assert client.get("/admin/overview").status_code == 401
+
+
+def test_list_endpoints_are_capped(client, admin_headers):
+    assert len(client.get("/snapshots?limit=2", headers=admin_headers).json()) <= 2
+    assert len(client.get("/markets?limit=1", headers=admin_headers).json()) == 1

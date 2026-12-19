@@ -3,8 +3,17 @@ from sqlalchemy.orm import Session, joinedload
 from backend.core.entities.models import Fill, JobRun, Market, MarketSnapshot, Order, Position, Signal, SignalEvaluation
 
 
-def get_markets(db: Session):
-    return db.query(Market).order_by(Market.created_at.desc()).all()
+# List endpoints never return a whole table: snapshots alone grow by thousands a day.
+DEFAULT_LIST_LIMIT = 200
+MAX_LIST_LIMIT = 1000
+
+
+def _cap(limit: int) -> int:
+    return max(1, min(int(limit), MAX_LIST_LIMIT))
+
+
+def get_markets(db: Session, limit: int = DEFAULT_LIST_LIMIT):
+    return db.query(Market).order_by(Market.created_at.desc()).limit(_cap(limit)).all()
 
 
 def get_market_by_id(db: Session, market_id: int):
@@ -19,36 +28,36 @@ def get_market_by_id(db: Session, market_id: int):
     )
 
 
-def get_snapshots(db: Session):
-    return db.query(MarketSnapshot).order_by(MarketSnapshot.captured_at.desc()).all()
+def get_snapshots(db: Session, limit: int = DEFAULT_LIST_LIMIT):
+    return db.query(MarketSnapshot).order_by(MarketSnapshot.captured_at.desc()).limit(_cap(limit)).all()
 
 
-def get_signals(db: Session):
-    return db.query(Signal).order_by(Signal.created_at.desc()).all()
+def get_signals(db: Session, limit: int = DEFAULT_LIST_LIMIT):
+    return db.query(Signal).order_by(Signal.created_at.desc()).limit(_cap(limit)).all()
 
 
-def get_pipeline_runs(db: Session):
-    return db.query(JobRun).order_by(JobRun.created_at.desc()).all()
+def get_pipeline_runs(db: Session, limit: int = DEFAULT_LIST_LIMIT):
+    return db.query(JobRun).order_by(JobRun.created_at.desc()).limit(_cap(limit)).all()
 
 
 def get_pipeline_run_by_id(db: Session, run_id: int):
     return db.query(JobRun).filter(JobRun.id == run_id).first()
 
 
-def get_orders(db: Session):
-    return db.query(Order).order_by(Order.created_at.desc()).all()
+def get_orders(db: Session, limit: int = DEFAULT_LIST_LIMIT):
+    return db.query(Order).order_by(Order.created_at.desc()).limit(_cap(limit)).all()
 
 
 def get_order_by_id(db: Session, order_id: int):
     return db.query(Order).filter(Order.id == order_id).first()
 
 
-def get_fills(db: Session):
-    return db.query(Fill).order_by(Fill.filled_at.desc()).all()
+def get_fills(db: Session, limit: int = DEFAULT_LIST_LIMIT):
+    return db.query(Fill).order_by(Fill.filled_at.desc()).limit(_cap(limit)).all()
 
 
-def get_positions(db: Session):
-    return db.query(Position).order_by(Position.updated_at.desc()).all()
+def get_positions(db: Session, limit: int = DEFAULT_LIST_LIMIT):
+    return db.query(Position).order_by(Position.updated_at.desc()).limit(_cap(limit)).all()
 
 
 def get_position_by_market_id(db: Session, market_id: int):

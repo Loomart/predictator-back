@@ -27,6 +27,8 @@ from backend.core.use_cases.reconciliation import rebuild_positions_from_fills
 from backend.core.use_cases.execution_recovery import recover_trading_state
 from backend.core.use_cases.job_run_recorder import run_job
 from backend.core.use_cases.trading_metrics import positions_detail, trading_summary
+from backend.core.use_cases.signal_performance import signal_performance
+from backend.core.use_cases.overview import overview
 from backend.core.use_cases.trading_orchestrator import execute_confirmed_signals
 from backend.core.use_cases.risk_manager import load_risk_config_from_env
 from backend.frameworks.trading_state import disable_trading, enable_trading, is_trading_enabled
@@ -223,8 +225,8 @@ def health_overview(db: Session = Depends(get_db)):
 
 
 @app.get("/markets", response_model=list[schemas.MarketBase])
-def list_markets(db: Session = Depends(get_db)):
-    return crud.get_markets(db)
+def list_markets(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+    return crud.get_markets(db, limit)
 
 
 @app.get("/markets/{market_id}", response_model=schemas.MarketDetail)
@@ -244,18 +246,18 @@ def delete_market(market_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/snapshots", response_model=list[schemas.MarketSnapshotBase])
-def list_snapshots(db: Session = Depends(get_db)):
-    return crud.get_snapshots(db)
+def list_snapshots(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+    return crud.get_snapshots(db, limit)
 
 
 @app.get("/signals", response_model=list[schemas.SignalBase])
-def list_signals(db: Session = Depends(get_db)):
-    return crud.get_signals(db)
+def list_signals(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+    return crud.get_signals(db, limit)
 
 
 @app.get("/orders", response_model=list[schemas.OrderBase])
-def list_orders(db: Session = Depends(get_db)):
-    return crud.get_orders(db)
+def list_orders(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+    return crud.get_orders(db, limit)
 
 
 @app.get("/orders/{order_id}", response_model=schemas.OrderBase)
@@ -267,13 +269,13 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/fills", response_model=list[schemas.FillBase])
-def list_fills(db: Session = Depends(get_db)):
-    return crud.get_fills(db)
+def list_fills(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+    return crud.get_fills(db, limit)
 
 
 @app.get("/positions", response_model=list[schemas.PositionBase])
-def list_positions(db: Session = Depends(get_db)):
-    return crud.get_positions(db)
+def list_positions(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+    return crud.get_positions(db, limit)
 
 
 @app.get("/positions/market/{market_id}", response_model=schemas.PositionBase)
@@ -326,6 +328,18 @@ def metrics_overview(db: Session = Depends(get_db)):
             "error_rate": round(errored_orders / total_orders_rate_denom, 6),
         },
     }
+
+
+@app.get("/admin/overview")
+def get_overview(limit: int = 50, db: Session = Depends(get_db)):
+    """Everything the admin dashboard shows, in one call."""
+    return overview(db, limit=limit)
+
+
+@app.get("/admin/performance")
+def get_signal_performance(days: int = 14, horizon_minutes: int = 60, db: Session = Depends(get_db)):
+    """How often signals were right, and whether the move paid for the spread."""
+    return signal_performance(db, days=days, horizon_minutes=horizon_minutes)
 
 
 @app.get("/admin/runtime-switches")
@@ -681,9 +695,9 @@ def recover_positions(db: Session = Depends(get_db)):
 
 
 @app.get("/admin/runs", response_model=list[schemas.JobRunBase])
-def list_pipeline_runs(db: Session = Depends(get_db)):
+def list_pipeline_runs(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
     """Get list of all pipeline runs, ordered by creation date (newest first)."""
-    return crud.get_pipeline_runs(db)
+    return crud.get_pipeline_runs(db, limit)
 
 
 @app.get("/admin/runs/{run_id}", response_model=schemas.JobRunBase)
