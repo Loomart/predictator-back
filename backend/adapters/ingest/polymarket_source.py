@@ -65,9 +65,20 @@ class PolymarketSource(MarketSource):
         Raises:
             requests.RequestException: If the HTTP request fails.
         """
-        response = requests.get(self.markets_url, timeout=30)
+        response = requests.get(self.markets_url, params=self.request_params(), timeout=30)
         response.raise_for_status()
         return response.json()
+
+    def request_params(self, now: datetime | None = None) -> dict[str, str]:
+        """Extra query parameters: skip markets whose end date has already passed.
+
+        Polymarket keeps many old markets "active" long after their end date; they
+        no longer move and only add noise. Left out if the URL already sets it.
+        """
+        if "end_date_min" in self.markets_url:
+            return {}
+        now = now or datetime.now(timezone.utc)
+        return {"end_date_min": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
     def normalize_item(self, raw_item: dict[str, Any]) -> MarketWithSnapshot:
         """Normalize a single raw market item into MarketWithSnapshot.
