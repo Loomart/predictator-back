@@ -54,3 +54,14 @@ def test_cleanup_deletes_only_old_snapshots_and_runs(client):
         assert remaining == 1
     finally:
         session.close()
+
+
+def test_confirmation_window_comes_from_env(monkeypatch):
+    from backend.core.use_cases.scanner import confirmation_window_from_env
+
+    monkeypatch.delenv("CONFIRMATION_WINDOW_MINUTES", raising=False)
+    assert confirmation_window_from_env() == 10
+    monkeypatch.setenv("CONFIRMATION_WINDOW_MINUTES", "60")
+    assert confirmation_window_from_env() == 60
+    monkeypatch.setenv("CONFIRMATION_WINDOW_MINUTES", "nope")
+    assert confirmation_window_from_env() == 10

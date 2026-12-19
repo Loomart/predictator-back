@@ -33,3 +33,5 @@ services:
         value: "true"
       - key: SCHEDULER_AUTOSTART
         value: "false"
+      - key: CONFIRMATION_WINDOW_MINUTES # same as the 15-min scheduled runs
+        value: "60"
