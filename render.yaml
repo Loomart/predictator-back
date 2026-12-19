@@ -24,7 +24,7 @@ services:
       - key: MARKET_SOURCE
         value: polymarket
       - key: POLYMARKET_MARKETS_URL
-        value: https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=200
+        value: https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=200&order=volume24hr&ascending=false
       - key: EXECUTION_MODE
         value: paper
       - key: POLYMARKET_EXECUTION_ENABLED

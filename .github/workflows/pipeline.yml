@@ -6,7 +6,8 @@ name: Pipeline
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Off the hour marks: GitHub drops many runs scheduled at :00/:15/:30/:45.
+    - cron: "7,22,37,52 * * * *"
     - cron: "40 3 * * *" # daily cleanup
   workflow_dispatch:
 
@@ -25,7 +26,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       MARKET_SOURCE: ${{ vars.MARKET_SOURCE || 'polymarket' }}
-      POLYMARKET_MARKETS_URL: ${{ vars.POLYMARKET_MARKETS_URL || 'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=200' }}
+      POLYMARKET_MARKETS_URL: ${{ vars.POLYMARKET_MARKETS_URL || 'https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=200&order=volume24hr&ascending=false' }}
       # Simulated money only, whatever else is configured.
       EXECUTION_MODE: paper
       POLYMARKET_EXECUTION_ENABLED: "false"
