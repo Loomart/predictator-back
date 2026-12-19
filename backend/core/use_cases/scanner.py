@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import mean, pstdev
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.core.entities.market_filters import (
@@ -505,10 +506,26 @@ def run_market_scanner(
     if external_id_filter is None:
         external_id_filter = set(filter_switches["market_external_id_allowlist"])
 
+    # Freshest data first: markets that stopped arriving from the source (old or
+    # finished ones) keep status "open" in the database, and ordering by id used to
+    # fill the market limit with them.
+    latest_snapshot = (
+        db.query(
+            MarketSnapshot.market_id.label("market_id"),
+            func.max(MarketSnapshot.captured_at).label("last_captured_at"),
+        )
+        .group_by(MarketSnapshot.market_id)
+        .subquery()
+    )
     markets_query = (
         db.query(Market)
+        .outerjoin(latest_snapshot, latest_snapshot.c.market_id == Market.id)
         .filter(Market.status == "open")
-        .order_by(Market.id.asc())
+        .order_by(
+            latest_snapshot.c.last_captured_at.is_(None),
+            latest_snapshot.c.last_captured_at.desc(),
+            Market.id.asc(),
+        )
     )
     all_open_markets = markets_query.all()
     markets: list[Market] = []
