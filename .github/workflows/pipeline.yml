@@ -30,6 +30,8 @@ jobs:
       EXECUTION_MODE: paper
       POLYMARKET_EXECUTION_ENABLED: "false"
       POLYMARKET_DRY_RUN: "true"
+      # A WATCH signal needs 3+ newer snapshots to confirm: 4 runs of 15 min.
+      CONFIRMATION_WINDOW_MINUTES: ${{ vars.CONFIRMATION_WINDOW_MINUTES || '60' }}
       SNAPSHOT_RETENTION_DAYS: ${{ vars.SNAPSHOT_RETENTION_DAYS || '30' }}
     steps:
       - name: Check configuration

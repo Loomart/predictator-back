@@ -23,6 +23,20 @@ DEFAULT_WINDOW_SIZE = 10
 DEFAULT_MIN_HISTORY = 3
 DEFAULT_STRATEGY_NAME = "alpha_scoring_v2"
 DEFAULT_MARKET_LIMIT = 25
+DEFAULT_CONFIRMATION_WINDOW_MINUTES = 10
+
+
+def confirmation_window_from_env() -> int:
+    """How long a WATCH signal has to get CONFIRMED before it EXPIRES.
+
+    Confirmation needs at least 3 newer snapshots, so the window must span 3+ pipeline
+    runs: 10 min suits a 5-min loop; with runs every 15 min use 60
+    (CONFIRMATION_WINDOW_MINUTES, set in the scheduled workflow)."""
+    raw = os.getenv("CONFIRMATION_WINDOW_MINUTES")
+    try:
+        return max(1, int(raw)) if raw else DEFAULT_CONFIRMATION_WINDOW_MINUTES
+    except ValueError:
+        return DEFAULT_CONFIRMATION_WINDOW_MINUTES
 
 
 def clamp(value: float, min_value: float = 0.0, max_value: float = 1.0) -> float:
@@ -427,7 +441,7 @@ def run_market_scanner(
     strategy_name: str = DEFAULT_STRATEGY_NAME,
     window_size: int = DEFAULT_WINDOW_SIZE,
     market_limit: int | None = DEFAULT_MARKET_LIMIT,
-    confirmation_window_minutes: int = 10,
+    confirmation_window_minutes: int | None = None,
     category_allowlist: set[str] | None = None,
     title_terms: set[str] | None = None,
     external_id_allowlist: set[str] | None = None,
@@ -442,6 +456,7 @@ def run_market_scanner(
     - Lee los últimos N snapshots reales creados por sync_market_data.
     - Inserta señales alpha_scoring_v2 solo cuando cambian de forma significativa.
     """
+    window_minutes = confirmation_window_minutes if confirmation_window_minutes is not None else confirmation_window_from_env()
     stats = {
         "markets_scanned": 0,
         "markets_filtered_out": 0,
@@ -598,7 +613,7 @@ def run_market_scanner(
         confirmation_deadline = None
         if signal_type == "WATCH":
             signal_status = "WATCH"
-            confirmation_deadline = created_at + timedelta(minutes=confirmation_window_minutes)
+            confirmation_deadline = created_at + timedelta(minutes=window_minutes)
 
         new_signal = Signal(
             market_id=market.id,
