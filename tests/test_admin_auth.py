@@ -4,8 +4,8 @@ import requests
 
 from backend.frameworks import admin_auth
 
-ADMIN_TOKEN = "token-of-an-admin"
-USER_TOKEN = "token-of-a-normal-user"
+ADMIN_TOKEN = "header.admin.signature"
+USER_TOKEN = "header.user.signature"
 
 
 class _FakeResponse:
@@ -122,3 +122,22 @@ def test_not_configured_at_all_is_503(monkeypatch):
     for name in ("ADMIN_API_KEY", "SUPABASE_URL", "SUPABASE_ANON_KEY"):
         monkeypatch.delenv(name, raising=False)
     assert admin_auth.check_admin_request({}) == (503, "Admin auth not configured")
+
+
+def test_token_that_is_not_a_jwt_never_reaches_supabase(client, supabase):
+    for token in ("garbage", "a.b", "x" * 5000, "a b.c.d"):
+        assert client.get("/admin/trading/status", headers=_bearer(token)).status_code == 403
+    assert supabase == []
+
+
+def test_flood_of_unknown_tokens_is_capped(client, supabase):
+    for i in range(admin_auth._MAX_UNCACHED_CHECKS_PER_MINUTE + 20):
+        assert client.get("/admin/trading/status", headers=_bearer(f"h.t{i}.s")).status_code == 403
+    assert len(supabase) == admin_auth._MAX_UNCACHED_CHECKS_PER_MINUTE
+
+
+def test_list_limits_are_bounded(client, supabase):
+    headers = _bearer(ADMIN_TOKEN)
+    assert client.get("/admin/trading/status", headers=headers).status_code == 200
+    assert client.get("/markets?limit=999999", headers=headers).status_code == 422
+    assert client.get("/admin/overview?limit=0", headers=headers).status_code == 422
