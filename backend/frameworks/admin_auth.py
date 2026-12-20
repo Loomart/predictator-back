@@ -16,6 +16,7 @@ import hashlib
 import hmac
 import logging
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -29,6 +30,14 @@ _CACHE_TTL_SECONDS = 60.0
 _CACHE_MAX_ENTRIES = 256
 _cache: dict[str, tuple[float, bool]] = {}
 _cache_lock = threading.Lock()
+
+# Supabase is only asked about tokens that look like a JWT (three base64url parts, bounded size),
+# and at most this many times a minute for tokens not seen before: a flood of made-up tokens
+# can neither tie up the worker threads nor turn this API into a Supabase request cannon.
+_MAX_TOKEN_LENGTH = 4096
+_MAX_UNCACHED_CHECKS_PER_MINUTE = 60
+_JWT_SHAPE = re.compile(r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$")
+_check_times: list[float] = []
 
 
 @dataclass(frozen=True)
@@ -74,6 +83,7 @@ def _cache_key(token: str) -> str:
 def clear_cache() -> None:
     with _cache_lock:
         _cache.clear()
+        _check_times.clear()
 
 
 def is_supabase_admin(token: str, config: AdminAuthConfig) -> bool:
@@ -84,6 +94,15 @@ def is_supabase_admin(token: str, config: AdminAuthConfig) -> bool:
         hit = _cache.get(key)
         if hit and hit[0] > now:
             return hit[1]
+
+    if len(token) > _MAX_TOKEN_LENGTH or not _JWT_SHAPE.match(token):
+        return False
+    with _cache_lock:
+        _check_times[:] = [t for t in _check_times if t > now - 60.0]
+        if len(_check_times) >= _MAX_UNCACHED_CHECKS_PER_MINUTE:
+            logger.warning("Too many Supabase admin checks in a minute; refusing")
+            return False
+        _check_times.append(now)
 
     try:
         response = requests.post(

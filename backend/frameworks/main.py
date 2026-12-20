@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.responses import Response
@@ -225,7 +225,7 @@ def health_overview(db: Session = Depends(get_db)):
 
 
 @app.get("/markets", response_model=list[schemas.MarketBase])
-def list_markets(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+def list_markets(limit: int = Query(crud.DEFAULT_LIST_LIMIT, ge=1, le=1000), db: Session = Depends(get_db)):
     return crud.get_markets(db, limit)
 
 
@@ -246,17 +246,17 @@ def delete_market(market_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/snapshots", response_model=list[schemas.MarketSnapshotBase])
-def list_snapshots(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+def list_snapshots(limit: int = Query(crud.DEFAULT_LIST_LIMIT, ge=1, le=1000), db: Session = Depends(get_db)):
     return crud.get_snapshots(db, limit)
 
 
 @app.get("/signals", response_model=list[schemas.SignalBase])
-def list_signals(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+def list_signals(limit: int = Query(crud.DEFAULT_LIST_LIMIT, ge=1, le=1000), db: Session = Depends(get_db)):
     return crud.get_signals(db, limit)
 
 
 @app.get("/orders", response_model=list[schemas.OrderBase])
-def list_orders(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+def list_orders(limit: int = Query(crud.DEFAULT_LIST_LIMIT, ge=1, le=1000), db: Session = Depends(get_db)):
     return crud.get_orders(db, limit)
 
 
@@ -269,12 +269,12 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/fills", response_model=list[schemas.FillBase])
-def list_fills(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+def list_fills(limit: int = Query(crud.DEFAULT_LIST_LIMIT, ge=1, le=1000), db: Session = Depends(get_db)):
     return crud.get_fills(db, limit)
 
 
 @app.get("/positions", response_model=list[schemas.PositionBase])
-def list_positions(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+def list_positions(limit: int = Query(crud.DEFAULT_LIST_LIMIT, ge=1, le=1000), db: Session = Depends(get_db)):
     return crud.get_positions(db, limit)
 
 
@@ -331,13 +331,13 @@ def metrics_overview(db: Session = Depends(get_db)):
 
 
 @app.get("/admin/overview")
-def get_overview(limit: int = 50, db: Session = Depends(get_db)):
+def get_overview(limit: int = Query(50, ge=1, le=500), db: Session = Depends(get_db)):
     """Everything the admin dashboard shows, in one call."""
     return overview(db, limit=limit)
 
 
 @app.get("/admin/performance")
-def get_signal_performance(days: int = 14, horizon_minutes: int = 60, db: Session = Depends(get_db)):
+def get_signal_performance(days: int = Query(14, ge=1, le=365), horizon_minutes: int = Query(60, ge=1, le=10080), db: Session = Depends(get_db)):
     """How often signals were right, and whether the move paid for the spread."""
     return signal_performance(db, days=days, horizon_minutes=horizon_minutes)
 
@@ -390,7 +390,7 @@ def run_sync(
     category: str | None = None,
     title_contains: str | None = None,
     external_ids: str | None = None,
-    market_limit: int | None = None,
+    market_limit: int | None = Query(None, ge=1, le=1000),
 ):
     """Manually trigger market data synchronization."""
     try:
@@ -430,7 +430,7 @@ def run_scanner(
     category: str | None = None,
     title_contains: str | None = None,
     external_ids: str | None = None,
-    market_limit: int | None = None,
+    market_limit: int | None = Query(None, ge=1, le=1000),
     min_history: int | None = None,
     wait_liquidity_threshold: float | None = None,
     wait_noise_threshold: float | None = None,
@@ -500,7 +500,7 @@ def run_pipeline_endpoint(
     category: str | None = None,
     title_contains: str | None = None,
     external_ids: str | None = None,
-    market_limit: int | None = None,
+    market_limit: int | None = Query(None, ge=1, le=1000),
     min_history: int | None = None,
     wait_liquidity_threshold: float | None = None,
     wait_noise_threshold: float | None = None,
@@ -695,7 +695,7 @@ def recover_positions(db: Session = Depends(get_db)):
 
 
 @app.get("/admin/runs", response_model=list[schemas.JobRunBase])
-def list_pipeline_runs(limit: int = crud.DEFAULT_LIST_LIMIT, db: Session = Depends(get_db)):
+def list_pipeline_runs(limit: int = Query(crud.DEFAULT_LIST_LIMIT, ge=1, le=1000), db: Session = Depends(get_db)):
     """Get list of all pipeline runs, ordered by creation date (newest first)."""
     return crud.get_pipeline_runs(db, limit)
 
